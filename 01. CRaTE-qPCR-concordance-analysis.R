@@ -48,7 +48,7 @@ CRaTE_PCR_D_Stool <- read.csv("D:/ICDDRB_Feb/CRaTE_Study/1.qPCR-Manuscript/tidy/
          `metadata-direct_enriched` == "direct",
          `metadata-pcr_time_point` == "week1") %>%
   select(patient_id, ctxa_result, rfbO1_result) %>%
-  rename_with(~ paste0("PCR_", .), -patient_id) %>%
+  rename_with(~ paste0("PCR_", .), -patient_id) %>% 
   mutate(pcr_ctxa_result = if_else(PCR_ctxa_result == "positive", 1, 0),
          pcr_rfbO1_result = if_else(PCR_rfbO1_result == "positive", 1, 0))
 
@@ -65,23 +65,23 @@ CRaTE_LSHTM <- read.csv("D:/ICDDRB_Feb/CRaTE_Study/1.qPCR-Manuscript/tidy/qpcrls
 CraTE_All <- CRaTE_Bio %>%
   inner_join(CRaTE_Culture_D, by = "patient_id") %>%
   inner_join(CRaTE_PCR_D_Stool, by = "patient_id") %>%
-  inner_join(CRaTE_LSHTM, by = "patient_id") %>% select(patient_id, bioperfectus_result, culture_result, pcr_ctxa_result, pcr_rfbO1_result, lshtm_rox_result, lshtm_fam_result)
+  inner_join(CRaTE_LSHTM, by = "patient_id") %>% select(patient_id,bioperfectus_result,culture_result,pcr_ctxa_result,pcr_rfbO1_result,lshtm_rox_result,lshtm_fam_result)
 
-write.csv(CraTE_All, "CRaTE_1000_Bioperfectus_compiled_v2.csv", row.names = F)
+write.csv(CraTE_All,"CRaTE_1000_Bioperfectus_compiled_v2.csv",row.names = F)
 
 # ── Pairwise agreement (Cohen's kappa) ────────────────────────────────────────
 
 library(tidyverse)
 library(irr)
-library(corrplot)
+library(corrplot)  
 
-d <- read.csv("CRaTE_1000_Bioperfectus_compiled_v2.csv", check.names = FALSE) %>% filter(!is.na(patient_id) & patient_id != "")
+d <- read.csv("CRaTE_1000_Bioperfectus_compiled_v2.csv", check.names = FALSE) %>%filter(!is.na(patient_id) & patient_id != "")
 
 # Helper: build a kappa matrix from a set of 0/1 columns
 
 kappa_matrix <- function(data, cols, labels) {
   n <- length(cols); M <- diag(n); dimnames(M) <- list(labels, labels)
-  for (i in 1:(n - 1)) for (j in (i + 1):n) {
+  for (i in 1:(n-1)) for (j in (i+1):n) {
     k <- kappa2(data[, c(cols[i], cols[j])])$value
     M[i, j] <- M[j, i] <- k
   }
@@ -96,12 +96,12 @@ rep_col <- colorRampPalette(c("#3b6d99", "#f4eef0", "#c98a95"))(200)
 
 # Endpoint PCR ctxA vs LSHTM ctxA (= lshtm_fam)
 
-A <- kappa_matrix(d, cols   = c("pcr_ctxa_result", "lshtm_fam_result"), labels = c("Endpoint PCR", "LSHTM qPCR"))
+A <- kappa_matrix(d,cols   = c("pcr_ctxa_result", "lshtm_fam_result"),labels = c("Endpoint PCR", "LSHTM qPCR"))
 print(round(A, 2))
 
 corrplot(A, method = "color", type = "upper", col = rep_col,
          col.lim = c(-1, 1), addCoef.col = "black", number.cex = 1,
-         tl.col = "black", tl.srt = 45, cl.pos = "r",
+         tl.col = "black", tl.srt = 45, cl.pos = "r", 
          cl.ratio = 0.2, cl.align.text = "l", cl.offset = 0.5,
          diag = TRUE, title = "A  ctxA", mar = c(0, 0, 2, 1))
 
@@ -109,24 +109,24 @@ corrplot(A, method = "color", type = "upper", col = rep_col,
 
 # Endpoint PCR O1 rfb | Bioperfectus O1 rfbM | LSHTM O1 rfb (= lshtm_rox)
 
-B <- kappa_matrix(d, cols   = c("pcr_rfbO1_result", "bioperfectus_result", "lshtm_rox_result"),
+B <- kappa_matrix(d,cols   = c("pcr_rfbO1_result", "bioperfectus_result", "lshtm_rox_result"),
                     labels = c("Endpoint PCR", "Bioperfectus qPCR", "LSHTM qPCR"))
 print(round(B, 2))
 
 corrplot(B, method = "color", type = "upper", col = rep_col,
          col.lim = c(-1, 1), addCoef.col = "black", number.cex = 1,
-         tl.col = "black", tl.srt = 45, cl.pos = "r",
+         tl.col = "black", tl.srt = 45, cl.pos = "r", 
          cl.ratio = 0.2, cl.align.text = "l", cl.offset = 0.5,
          diag = TRUE, title = "B  O1 rfb", mar = c(0, 0, 2, 1))
 
 # ── Positive and negative concordance ─────────────────────────────────────────
 
 concordance <- function(x, y) {
-  a <- sum(x == 1 & y == 1); b <- sum(x == 1 & y == 0)
-  c <- sum(x == 0 & y == 1); dd <- sum(x == 0 & y == 0)
-  tibble(both_pos = a, A_only = b, B_only = c, both_neg = dd,
-         pos_conc = round(100 * a / (a + b + c), 1),
-         neg_conc = round(100 * dd / (b + c + dd), 1))
+  a <- sum(x==1 & y==1); b <- sum(x==1 & y==0)
+  c <- sum(x==0 & y==1); dd <- sum(x==0 & y==0)
+  tibble(both_pos=a, A_only=b, B_only=c, both_neg=dd,
+         pos_conc = round(100*a/(a+b+c), 1),
+         neg_conc = round(100*dd/(b+c+dd), 1))
 }
 concordance(d$pcr_ctxa_result,  d$lshtm_fam_result)   # ctxA: EPCR vs LSHTM
 concordance(d$pcr_rfbO1_result, d$bioperfectus_result) # O1: EPCR vs Bioperfectus
@@ -140,13 +140,13 @@ par(mfrow = c(1, 2))
 
 corrplot(A, method = "color", type = "upper", col = rep_col,
          col.lim = c(-1, 1), addCoef.col = "black", number.cex = 1,
-         tl.col = "black", tl.srt = 45, cl.pos = "r",
+         tl.col = "black", tl.srt = 45, cl.pos = "r", 
          cl.ratio = 0.2, cl.align.text = "l", cl.offset = 0.5,
          diag = TRUE, title = "A  ctxA", mar = c(0, 0, 2, 1))
 
 corrplot(B, method = "color", type = "upper", col = rep_col,
          col.lim = c(-1, 1), addCoef.col = "black", number.cex = 1,
-         tl.col = "black", tl.srt = 45, cl.pos = "r",
+         tl.col = "black", tl.srt = 45, cl.pos = "r", 
          cl.ratio = 0.2, cl.align.text = "l", cl.offset = 0.5,
          diag = TRUE, title = "B  O1 rfb", mar = c(0, 0, 2, 1))
 
@@ -156,7 +156,7 @@ dev.off()
 
 results <- bind_rows(
   concordance(d$pcr_ctxa_result,   d$lshtm_fam_result)   %>% mutate(pair = "ctxA: Endpoint vs LSHTM"),
-  concordance(d$pcr_rfbO1_result,  d$bioperfectus_result) %>% mutate(pair = "O1: Endpoint vs Bioperfectus"),
+  concordance(d$pcr_rfbO1_result,  d$bioperfectus_result)%>% mutate(pair = "O1: Endpoint vs Bioperfectus"),
   concordance(d$pcr_rfbO1_result,  d$lshtm_rox_result)   %>% mutate(pair = "O1: Endpoint vs LSHTM"),
   concordance(d$bioperfectus_result, d$lshtm_rox_result) %>% mutate(pair = "O1: Bioperfectus vs LSHTM")
 ) %>% select(pair, everything())
